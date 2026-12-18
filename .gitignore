@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.env
+*.log
+
+# Local video assets
+assets/videos/*.mp4
+
+# AI model weights
+*.pt
+*.pth
+*.onnx
+dev_photos/
+installed.txt
