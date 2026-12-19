@@ -1,6 +1,6 @@
 
 import sys
-
+from app.ui.annotation_panel import AnnotationPanel
 from PySide6.QtWidgets import (
     QApplication, # Manages the desktop application lifecycle
     QMainWindow, # Creates the main application window
@@ -29,6 +29,10 @@ from app.ui.webcam_preview import WebcamPreview
 BASE_DIR = Path(__file__).resolve().parent
 VIDEO_DIR = BASE_DIR / "assets" / "videos"
 
+CAPTURE_DIR = BASE_DIR / "assets" / "captures"
+
+ANNOTATION_DIR = BASE_DIR / "assets" / "annotations"
+
 
 class AeroLinkApp(QMainWindow):
 
@@ -36,7 +40,7 @@ class AeroLinkApp(QMainWindow):
 
         super().__init__()
 
-        self.setWindowTitle("AeroLink AI - V0.1")
+        self.setWindowTitle("AeroLink AI - V0.2")
         self.resize(1280, 850)
         self.setMinimumSize(900, 650)
 
@@ -59,7 +63,7 @@ class AeroLinkApp(QMainWindow):
         """)
 
         subtitle = QLabel(
-            "Multimodal Visual Intelligence | V0.1"
+            "Multimodal Visual Intelligence | V0.2"
             " | Recorded Emergency Footage"
         )
 
@@ -88,6 +92,14 @@ class AeroLinkApp(QMainWindow):
 
         layout.addLayout(media_layout, 1)
 
+        self.annotation_panel = AnnotationPanel(
+            video_player=self.video_player,
+            annotation_directory=ANNOTATION_DIR,
+            capture_directory=CAPTURE_DIR
+        )
+
+        layout.addWidget(self.annotation_panel)
+
         ######################################################
 
         log_title = QLabel("System Log")
@@ -105,6 +117,9 @@ class AeroLinkApp(QMainWindow):
 
         # Connect webcam status messages.
         self.webcam_preview.status_changed.connect(
+            self.add_log
+        )
+        self.annotation_panel.status_changed.connect(
             self.add_log
         )
 
@@ -167,7 +182,7 @@ class AeroLinkApp(QMainWindow):
 
         self.video_player.release()
         self.webcam_preview.release()
-        
+
         event.accept()
 
 

@@ -35,6 +35,8 @@ class VideoPlayer(QWidget):
         self.capture = None
         self.fps = 30
         self.total_frames = 0
+        self.current_frame = None
+        self.current_timestamp = 0.0
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_frame)
@@ -50,7 +52,7 @@ class VideoPlayer(QWidget):
         layout.addWidget(self.video_selector)
 
         self.video_label = QLabel("No video loaded")
-        self.video_label.setMinimumSize(640, 360)
+        self.video_label.setMinimumSize(480, 270)
         self.video_label.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
@@ -122,6 +124,12 @@ class VideoPlayer(QWidget):
     def load_video(self, index):
 
         self.timer.stop()
+
+        self.current_frame = None
+        self.current_timestamp = 0.0
+        self.video_label.clear()
+        self.progress.setValue(0)
+        self.time_label.setText("00:00 / 00:00")
 
         if self.capture is not None:
             self.capture.release()
@@ -197,6 +205,16 @@ class VideoPlayer(QWidget):
 
             return
 
+        self.current_frame = frame.copy()
+
+        frame_position = self.capture.get(
+            cv2.CAP_PROP_POS_FRAMES
+        )
+
+        self.current_timestamp = (
+            max(0, frame_position - 1) / self.fps
+        )
+
         frame = cv2.cvtColor(
             frame, cv2.COLOR_BGR2RGB
         )
@@ -250,6 +268,15 @@ class VideoPlayer(QWidget):
 
         return f"{minutes:02d}:{seconds:02d}"
 
+    def get_current_video_name(self):
+
+        return self.video_selector.currentText()
+
+
+    def get_current_timestamp(self):
+
+        return self.current_timestamp
+    
     def release(self):
 
         self.timer.stop()

@@ -15,3 +15,7 @@ assets/videos/*.mp4
 *.onnx
 dev_photos/
 installed.txt
+
+
+assets/captures/
+assets/annotations/
