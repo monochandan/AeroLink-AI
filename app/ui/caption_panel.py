@@ -2,9 +2,18 @@
 from pathlib import Path
 from copy import deepcopy
 
+from app.ui.image_quality_widget import ImageQualityWidget
+from app.ui.image_quality_worker import ImageQualityWorker
+
 from app.core.caption_review_store import CaptionReviewStore
 from app.ui.caption_review_dialog import CaptionReviewDialog
 from PySide6.QtCore import Qt, QThread, Signal
+
+from PySide6.QtWidgets import (
+    QScrollArea,
+    QWidget,
+    QSizePolicy,
+)
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QWidget,
@@ -49,9 +58,13 @@ class CaptionPanel(QDialog):
         self.setWindowTitle("AeroLink AI - Photograph Review")
         self.resize(800, 700)
 
+        self.setMinimumSize(500, 400)
+
         self.image_path = None
         self.captioner = None
         self.worker = None
+        self.quality_worker = None
+        self.current_quality = None
         self.current_result = None
         self.review_saved = False
 
@@ -65,7 +78,36 @@ class CaptionPanel(QDialog):
 
     def init_ui(self):
 
-        layout = QVBoxLayout(self)
+        root_layout = QVBoxLayout(self)
+
+        self.scroll_area = QScrollArea(self)
+
+        self.scroll_area.setWidgetResizable(True)
+
+        self.scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+
+        self.scroll_area.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+
+        self.scroll_area.setStyleSheet(
+            "QScrollArea { border: none; }"
+        )
+
+        self.scroll_content = QWidget()
+
+        layout = QVBoxLayout(self.scroll_content)
+
+        self.scroll_area.setWidget(
+            self.scroll_content
+        )
+
+        root_layout.addWidget(
+            self.scroll_area,
+            1,
+        )
 
         title = QLabel("AI Photograph Review")
         title.setStyleSheet(
@@ -86,7 +128,14 @@ class CaptionPanel(QDialog):
         self.image_label.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
-        self.image_label.setMinimumHeight(280)
+        self.image_label.setMinimumHeight(200)
+
+        self.image_label.setMaximumHeight(340)
+
+        self.image_label.setSizePolicy(
+            QSizePolicy.Policy.Ignored,
+            QSizePolicy.Policy.Preferred,
+        )
         layout.addWidget(self.image_label, 1)
 
         controls = QHBoxLayout()
@@ -99,6 +148,10 @@ class CaptionPanel(QDialog):
         controls.addWidget(self.generate_button)
 
         layout.addLayout(controls)
+
+        self.quality_widget = ImageQualityWidget(self)
+
+        layout.addWidget(self.quality_widget)
 
         layout.addWidget(QLabel("AI-generated draft (editable)"))
 
@@ -121,16 +174,29 @@ class CaptionPanel(QDialog):
 
         self.status_label = QLabel("Status: Ready")
         self.status_label.setWordWrap(True)
-        layout.addWidget(self.status_label)
+        root_layout.addWidget(self.status_label)
 
         self.close_button = QPushButton("Close")
-        layout.addWidget(self.close_button)
+        root_layout.addWidget(self.close_button)
 
         self.select_button.clicked.connect(self.select_image)
         self.generate_button.clicked.connect(self.generate_caption)
         self.close_button.clicked.connect(self.reject)
 
+    def is_processing(self):
+
+        return bool(
+            (self.worker and self.worker.isRunning())
+            or (
+                self.quality_worker
+                and self.quality_worker.isRunning()
+            )
+        )
+
     def select_image(self):
+
+        if self.is_processing():
+            return
 
         path, _ = QFileDialog.getOpenFileName(
             self,
@@ -142,44 +208,130 @@ class CaptionPanel(QDialog):
         if not path:
             return
 
-        pixmap = QPixmap(path)
+        self.image_path = None
+        self.current_result = None
+        self.current_quality = None
+        self.review_saved = False
+
+        self.image_label.clear()
+        self.image_label.setText(
+            "Assessing photograph..."
+        )
+
+        self.caption_text.setReadOnly(False)
+        self.caption_text.clear()
+
+        self.select_button.setEnabled(False)
+        self.generate_button.setEnabled(False)
+        self.review_button.setEnabled(False)
+        self.close_button.setEnabled(False)
+
+        self.quality_widget.show_pending()
+
+        self.status_label.setText(
+            f"Assessing: {Path(path).name}"
+        )
+
+        if self.quality_worker is not None:
+
+            self.quality_worker.deleteLater()
+
+        self.quality_worker = ImageQualityWorker(
+            path,
+            self,
+        )
+
+        self.quality_worker.completed.connect(
+            self.show_quality_result
+        )
+
+        self.quality_worker.failed.connect(
+            self.show_quality_error
+        )
+
+        self.quality_worker.finished.connect(
+            self.restore_quality_controls
+        )
+
+        self.quality_worker.start()
+
+    def show_quality_result(self, result):
+
+        path = self.quality_worker.image_path
+
+        pixmap = QPixmap(str(path))
 
         if pixmap.isNull():
-            self.status_label.setText(
-                "Status: Unable to open image."
+
+            self.show_quality_error(
+                "Unable to display validated photograph."
             )
+
             return
 
-        self.image_path = path
+        self.image_path = str(path)
+
+        self.current_quality = deepcopy(result)
 
         self.image_label.setPixmap(
             pixmap.scaled(
                 700,
                 320,
                 Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation
+                Qt.TransformationMode.SmoothTransformation,
             )
         )
 
-        self.current_result = None
-        self.review_saved = False
-
-        self.caption_text.setReadOnly(False)
-        self.caption_text.clear()
-
-        self.review_button.setEnabled(False)
-        self.generate_button.setEnabled(True)
+        self.quality_widget.show_result(result)
 
         self.status_label.setText(
-            f"Selected: {Path(path).name}"
+            f"Selected: {path.name} | "
+            "Experimental quality assessment complete."
         )
+
+    def show_quality_error(self, message):
+
+        self.image_path = None
+        self.current_quality = None
+        self.current_result = None
+
+        self.image_label.clear()
+
+        self.image_label.setText(
+            "Photograph unavailable"
+        )
+
+        self.quality_widget.show_error(message)
+
+        self.generate_button.setEnabled(False)
+        self.review_button.setEnabled(False)
+
+        self.status_label.setText(
+            f"Assessment error: {message}"
+        )
+
+    def restore_quality_controls(self):
+
+        self.select_button.setEnabled(True)
+
+        self.close_button.setEnabled(True)
+
+        self.generate_button.setEnabled(
+            self.image_path is not None
+            and self.current_quality is not None
+        )
+
+        self.review_button.setEnabled(False)
 
     def generate_caption(self):
 
         if not self.image_path:
             return
 
-        if self.worker and self.worker.isRunning():
+        if self.current_quality is None:
+            return
+
+        if self.is_processing():
             return
 
         try:
@@ -254,7 +406,7 @@ class CaptionPanel(QDialog):
         if self.review_saved:
             return
 
-        if self.worker and self.worker.isRunning():
+        if self.is_processing():
             return
 
         try:
@@ -308,13 +460,13 @@ class CaptionPanel(QDialog):
 
 
     def reject(self):
-        if self.worker and self.worker.isRunning():
+        if self.is_processing():
             return
 
         super().reject()
 
     def closeEvent(self, event):
-        if self.worker and self.worker.isRunning():
+        if self.is_processing():
             event.ignore()
         else:
             super().closeEvent(event)
