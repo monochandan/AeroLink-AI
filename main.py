@@ -1,15 +1,19 @@
 
 import sys
 from app.ui.annotation_panel import AnnotationPanel
+from app.ui.caption_panel import CaptionPanel
+from app.ui.transcription_panel import TranscriptionPanel
 from PySide6.QtWidgets import (
     QApplication, # Manages the desktop application lifecycle
     QMainWindow, # Creates the main application window
     QWidget, # Provides a container for UI components
+    QPushButton,
     QLabel, # Displays text and, later, video frames
     QVBoxLayout, # Arranges components vertically
     QTextEdit,
     QHBoxLayout,
 )
+
 from PySide6.QtCore import Qt
 from pathlib import Path
 from datetime import datetime
@@ -40,7 +44,7 @@ class AeroLinkApp(QMainWindow):
 
         super().__init__()
 
-        self.setWindowTitle("AeroLink AI - V0.2")
+        self.setWindowTitle("AeroLink AI - V0.4")
         self.resize(1280, 850)
         self.setMinimumSize(900, 650)
 
@@ -63,8 +67,8 @@ class AeroLinkApp(QMainWindow):
         """)
 
         subtitle = QLabel(
-            "Multimodal Visual Intelligence | V0.2"
-            " | Recorded Emergency Footage"
+            "AI-Assisted Visual Review & Speech Transcription"
+            " | Research Prototype V0.4"
         )
 
         subtitle.setStyleSheet(
@@ -101,13 +105,46 @@ class AeroLinkApp(QMainWindow):
         layout.addWidget(self.annotation_panel)
 
         ######################################################
+        ai_title = QLabel("AI Research Tools")
+
+        ai_title.setStyleSheet(
+            "font-size: 18px;"
+            "font-weight: bold;"
+            "color: #62d9b4;"
+        )
+
+        layout.addWidget(ai_title)
+
+        ai_tools_layout = QHBoxLayout()
+
+        self.caption_button = QPushButton(
+            "AI Photograph Review"
+        )
+
+        self.transcription_button = QPushButton(
+            "AI Speech Transcription"
+        )
+
+        self.caption_button.clicked.connect(
+            self.open_caption_panel
+        )
+
+        self.transcription_button.clicked.connect(
+            self.open_transcription_panel
+        )
+
+        ai_tools_layout.addWidget(self.caption_button)
+        ai_tools_layout.addWidget(self.transcription_button)
+
+        layout.addLayout(ai_tools_layout)
+        ######################################################
 
         log_title = QLabel("System Log")
         layout.addWidget(log_title)
 
         self.system_log = QTextEdit()
         self.system_log.setReadOnly(True)
-        self.system_log.setMaximumHeight(120)
+        self.system_log.setMaximumHeight(90)
 
         layout.addWidget(self.system_log)
 
@@ -170,12 +207,40 @@ class AeroLinkApp(QMainWindow):
 
         self.add_log(f"{count} video files detected.")
 
+    def open_transcription_panel(self):
+
+        dialog = TranscriptionPanel(self)
+
+        self.add_log(
+            "AI speech transcription opened."
+        )
+
+        dialog.exec()
+
+        self.add_log(
+            "AI speech transcription closed."
+        )
+
     def add_log(self, message):
 
         timestamp = datetime.now().strftime("%H:%M:%S")
 
         self.system_log.append(
             f"[{timestamp}] {message}"
+        )
+
+    def open_caption_panel(self):
+
+        dialog = CaptionPanel(self)
+
+        self.add_log(
+            "AI photograph review opened."
+        )
+
+        dialog.exec()
+
+        self.add_log(
+            "AI photograph review closed."
         )
 
     def closeEvent(self, event):

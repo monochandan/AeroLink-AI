@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QVBoxLayout,
     QHBoxLayout,
+    QSizePolicy,
 )
 
 
@@ -52,7 +53,11 @@ class VideoPlayer(QWidget):
         layout.addWidget(self.video_selector)
 
         self.video_label = QLabel("No video loaded")
-        self.video_label.setMinimumSize(480, 270)
+        self.video_label.setMinimumSize(320, 180)
+        self.video_label.setSizePolicy(
+            QSizePolicy.Policy.Ignored,
+            QSizePolicy.Policy.Ignored
+        )
         self.video_label.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
