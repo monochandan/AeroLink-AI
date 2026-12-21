@@ -1,6 +1,9 @@
 
 from pathlib import Path
+from copy import deepcopy
 
+from app.core.caption_review_store import CaptionReviewStore
+from app.ui.caption_review_dialog import CaptionReviewDialog
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
@@ -25,6 +28,8 @@ class CaptionWorker(QThread):
         self.captioner = captioner
         self.image_path = image_path
 
+
+
     def run(self):
         try:
             result = self.captioner.generate_caption(
@@ -47,6 +52,14 @@ class CaptionPanel(QDialog):
         self.image_path = None
         self.captioner = None
         self.worker = None
+        self.current_result = None
+        self.review_saved = False
+
+        self.review_directory = (
+            Path(__file__).resolve().parents[2]
+            / "assets"
+            / "research_results"
+        )
 
         self.init_ui()
 
@@ -93,6 +106,19 @@ class CaptionPanel(QDialog):
         self.caption_text.setMaximumHeight(100)
         layout.addWidget(self.caption_text)
 
+        self.review_button = QPushButton(
+            "Review & Evaluate Caption"
+        )
+
+        self.review_button.setEnabled(False)
+
+        layout.addWidget(self.review_button)
+
+        self.review_button.clicked.connect(
+            self.open_review_dialog
+        )
+
+
         self.status_label = QLabel("Status: Ready")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
@@ -135,7 +161,13 @@ class CaptionPanel(QDialog):
             )
         )
 
+        self.current_result = None
+        self.review_saved = False
+
+        self.caption_text.setReadOnly(False)
         self.caption_text.clear()
+
+        self.review_button.setEnabled(False)
         self.generate_button.setEnabled(True)
 
         self.status_label.setText(
@@ -163,6 +195,12 @@ class CaptionPanel(QDialog):
         self.generate_button.setEnabled(False)
         self.close_button.setEnabled(False)
 
+        self.current_result = None
+        self.review_saved = False
+
+        self.review_button.setEnabled(False)
+        self.caption_text.setReadOnly(False)
+
         self.caption_text.clear()
         self.status_label.setText("Status: Generating caption...")
 
@@ -180,7 +218,12 @@ class CaptionPanel(QDialog):
 
     def show_result(self, result):
 
-        self.caption_text.setPlainText(result["caption"])
+        self.current_result = deepcopy(result)
+        self.review_saved = False
+
+        self.caption_text.setPlainText(
+            result["caption"]
+        )
 
         self.status_label.setText(
             f"Device: {result['device']} | "
@@ -192,9 +235,77 @@ class CaptionPanel(QDialog):
         self.status_label.setText(f"Error: {message}")
 
     def restore_controls(self):
+
         self.select_button.setEnabled(True)
         self.generate_button.setEnabled(True)
         self.close_button.setEnabled(True)
+
+        self.review_button.setEnabled(
+            self.current_result is not None
+            and not self.review_saved
+        )
+
+
+    def open_review_dialog(self):
+
+        if self.current_result is None:
+            return
+
+        if self.review_saved:
+            return
+
+        if self.worker and self.worker.isRunning():
+            return
+
+        try:
+
+            store = CaptionReviewStore(
+                self.review_directory
+            )
+
+            dialog = CaptionReviewDialog(
+                result=self.current_result,
+                corrected_caption=(
+                    self.caption_text.toPlainText()
+                ),
+                store=store,
+                model_id=self.captioner.MODEL_ID,
+                parent=self,
+            )
+
+            outcome = dialog.exec()
+
+        except (OSError, ValueError, TypeError) as error:
+
+            self.status_label.setText(
+                f"Review error: {error}"
+            )
+
+            return
+
+        if (
+            outcome == QDialog.DialogCode.Accepted
+            and dialog.saved_record is not None
+        ):
+
+            record = dialog.saved_record
+
+            self.review_saved = True
+
+            self.caption_text.setPlainText(
+                record["corrected_caption"]
+            )
+
+            self.caption_text.setReadOnly(True)
+
+            self.review_button.setEnabled(False)
+
+            self.status_label.setText(
+                "Human evaluation saved | "
+                f"Correctness: {record['correctness']}/5 | "
+                f"Completeness: {record['completeness']}/5"
+            )
+
 
     def reject(self):
         if self.worker and self.worker.isRunning():
