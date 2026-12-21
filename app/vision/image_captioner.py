@@ -7,7 +7,9 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
 
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
+
+from app.vision.image_validator import ImageValidator
 from transformers import (
     BlipProcessor,
     BlipForConditionalGeneration,
@@ -51,13 +53,12 @@ class ImageCaptioner:
 
         image_path = Path(image_path)
 
-        if not image_path.is_file():
-            raise FileNotFoundError(image_path)
-
-        self.load_model()
+        metadata = ImageValidator.validate(image_path)
 
         with Image.open(image_path) as source:
-            image = source.convert("RGB")
+            image = ImageOps.exif_transpose(source).convert("RGB")
+
+        self.load_model()
 
         inputs = self.processor(
             images=image,
@@ -93,4 +94,5 @@ class ImageCaptioner:
             "device": self.device,
             "inference_seconds": round(elapsed, 4),
             "review_status": "unverified",
+            "image_metadata": metadata,
         }
