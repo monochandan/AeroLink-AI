@@ -3,6 +3,7 @@ import sys
 from app.ui.annotation_panel import AnnotationPanel
 from app.ui.caption_panel import CaptionPanel
 from app.ui.transcription_panel import TranscriptionPanel
+from app.ui.research_dashboard import ResearchDashboard
 from PySide6.QtWidgets import (
     QApplication, # Manages the desktop application lifecycle
     QMainWindow, # Creates the main application window
@@ -136,6 +137,18 @@ class AeroLinkApp(QMainWindow):
         ai_tools_layout.addWidget(self.caption_button)
         ai_tools_layout.addWidget(self.transcription_button)
 
+        self.research_dashboard_button = QPushButton(
+            "Research Dashboard"
+        )
+
+        self.research_dashboard_button.clicked.connect(
+            self.open_research_dashboard
+        )
+
+        ai_tools_layout.addWidget(
+            self.research_dashboard_button
+        )
+
         layout.addLayout(ai_tools_layout)
         ######################################################
 
@@ -242,6 +255,39 @@ class AeroLinkApp(QMainWindow):
         self.add_log(
             "AI photograph review closed."
         )
+
+    def open_research_dashboard(self):
+        """Open the read-only research evaluation dashboard."""
+
+        self.add_log(
+            "Opening research dashboard."
+        )
+
+        try:
+
+            dashboard = ResearchDashboard(
+                parent=self
+            )
+
+            try:
+
+                dashboard.exec()
+
+            finally:
+
+                dashboard.deleteLater()
+
+        except Exception as error:
+
+            self.add_log(
+                f"Research dashboard error: {error}"
+            )
+
+        else:
+
+            self.add_log(
+                "Research dashboard closed."
+            )
 
     def closeEvent(self, event):
 
