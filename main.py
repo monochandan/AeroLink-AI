@@ -45,7 +45,7 @@ class AeroLinkApp(QMainWindow):
 
         super().__init__()
 
-        self.setWindowTitle("AeroLink AI - V0.4")
+        self.setWindowTitle("AeroLink AI - V0.5")
         self.resize(1280, 850)
         self.setMinimumSize(900, 650)
 
@@ -69,7 +69,7 @@ class AeroLinkApp(QMainWindow):
 
         subtitle = QLabel(
             "AI-Assisted Visual Review & Speech Transcription"
-            " | Research Prototype V0.4"
+            " | Research Prototype V0.5"
         )
 
         subtitle.setStyleSheet(
