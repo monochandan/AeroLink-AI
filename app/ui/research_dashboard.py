@@ -66,7 +66,7 @@ class ResearchDashboard(QDialog):
             16, 16, 16, 16
         )
 
-        root_layout.setSpacing(12)
+        root_layout.setSpacing(10)
 
         title = QLabel(
             "Research Evaluation Dashboard"
@@ -75,7 +75,7 @@ class ResearchDashboard(QDialog):
         title.setWordWrap(True)
 
         title.setStyleSheet(
-            "font-size: 24px;"
+            "font-size: 22px;"
             "font-weight: bold;"
             "color: #62d9b4;"
         )
@@ -108,7 +108,7 @@ class ResearchDashboard(QDialog):
             4, 4, 8, 4
         )
 
-        self.content_layout.setSpacing(12)
+        self.content_layout.setSpacing(10)
 
         subtitle = QLabel(
             "Human-reviewed photograph captioning research"
@@ -189,6 +189,9 @@ class ResearchDashboard(QDialog):
         )
 
         self.tabs = QTabWidget(self)
+        self.tabs.setAccessibleName(
+            "Research evaluation dashboard sections"
+        )
 
         self.tabs.addTab(
             self.scroll_area,
@@ -280,6 +283,9 @@ class ResearchDashboard(QDialog):
         )
 
         root_layout.addLayout(footer)
+        self.refresh_button.setToolTip(
+            "Reload saved human evaluation records."
+        )
 
         self.setStyleSheet("""
             QDialog, QWidget {
@@ -337,6 +343,18 @@ class ResearchDashboard(QDialog):
 
             QPushButton:disabled {
                 color: #64748b;
+            }
+
+            QPushButton:focus {
+                border: 2px solid #62d9b4;
+            }
+
+            QTabBar::tab:focus {
+                border-color: #62d9b4;
+            }
+
+            QTableWidget:focus, QPlainTextEdit:focus {
+                border-color: #62d9b4;
             }
         """)
 

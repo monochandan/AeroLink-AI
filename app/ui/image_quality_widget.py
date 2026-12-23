@@ -26,8 +26,15 @@ class ImageQualityWidget(QWidget):
         layout = QVBoxLayout(self)
 
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
 
         self.toggle_button = QToolButton()
+        self.toggle_button.setAccessibleName(
+            "Photograph quality assessment details"
+        )
+        self.toggle_button.setToolTip(
+            "Expand or collapse experimental quality measurements."
+        )
 
         self.toggle_button.setText(
             "Photograph Quality Assessment"

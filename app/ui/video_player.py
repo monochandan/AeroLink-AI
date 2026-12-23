@@ -48,8 +48,20 @@ class VideoPlayer(QWidget):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        title = QLabel("Recorded Video Review")
+        title.setStyleSheet(
+            "font-size: 18px; font-weight: bold;"
+        )
+
+        layout.addWidget(title)
 
         self.video_selector = QComboBox()
+        self.video_selector.setToolTip(
+            "Select a local prerecorded video."
+        )
         layout.addWidget(self.video_selector)
 
         self.video_label = QLabel("No video loaded")
@@ -79,6 +91,22 @@ class VideoPlayer(QWidget):
         self.restart_button = QPushButton("Restart")
         self.loop_checkbox = QCheckBox("Loop")
         self.loop_checkbox.setChecked(True)
+
+        self.play_button.setToolTip(
+            "Start or resume video playback."
+        )
+
+        self.pause_button.setToolTip(
+            "Pause playback at the current frame."
+        )
+
+        self.restart_button.setToolTip(
+            "Restart playback from the beginning."
+        )
+
+        self.loop_checkbox.setToolTip(
+            "Repeat playback when the video ends."
+        )
 
         self.time_label = QLabel("00:00 / 00:00")
 

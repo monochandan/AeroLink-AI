@@ -44,6 +44,8 @@ class CaptionReviewDialog(QDialog):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
 
         title = QLabel("Human Caption Review")
 
@@ -76,6 +78,7 @@ class CaptionReviewDialog(QDialog):
         )
 
         self.original_text = QTextEdit()
+        self.original_text.setAccessibleName("Original AI caption")
 
         self.original_text.setPlainText(
             self.result["caption"]
@@ -91,6 +94,7 @@ class CaptionReviewDialog(QDialog):
         )
 
         self.corrected_text = QTextEdit()
+        self.corrected_text.setAccessibleName("Human-corrected caption")
 
         self.corrected_text.setPlainText(
             self.initial_caption
@@ -109,6 +113,7 @@ class CaptionReviewDialog(QDialog):
         )
 
         self.correctness_combo = QComboBox()
+        self.correctness_combo.setAccessibleName("Original caption correctness")
 
         self.correctness_combo.addItem(
             "Select correctness rating", None
@@ -139,6 +144,7 @@ class CaptionReviewDialog(QDialog):
         )
 
         self.completeness_combo = QComboBox()
+        self.completeness_combo.setAccessibleName("Original caption completeness")
 
         self.completeness_combo.addItem(
             "Select completeness rating", None
@@ -177,6 +183,7 @@ class CaptionReviewDialog(QDialog):
         )
 
         self.comments_text = QTextEdit()
+        self.comments_text.setAccessibleName("Reviewer comments")
 
         self.comments_text.setPlaceholderText(
             "Describe inaccuracies, missing details "
@@ -205,6 +212,9 @@ class CaptionReviewDialog(QDialog):
 
         controls.addWidget(self.cancel_button)
         controls.addWidget(self.save_button)
+        self.save_button.setToolTip(
+            "Save the corrected caption and both human ratings."
+        )
 
         layout.addLayout(controls)
 

@@ -31,6 +31,8 @@ class WebcamPreview(QWidget):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
 
         title = QLabel("Live Webcam Preview")
         title.setStyleSheet(
@@ -45,7 +47,7 @@ class WebcamPreview(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        self.camera_label.setMinimumSize(280, 210)
+        self.camera_label.setMinimumSize(280, 180)
 
         self.camera_label.setSizePolicy(
             QSizePolicy.Policy.Ignored,
@@ -70,6 +72,14 @@ class WebcamPreview(QWidget):
 
         self.start_button = QPushButton("Start Camera")
         self.stop_button = QPushButton("Stop Camera")
+
+        self.start_button.setToolTip(
+            "Activate the local webcam preview."
+        )
+
+        self.stop_button.setToolTip(
+            "Stop the preview and release the camera."
+        )
 
         self.stop_button.setEnabled(False)
 

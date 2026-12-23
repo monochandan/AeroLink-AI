@@ -83,6 +83,8 @@ class TranscriptionPanel(QDialog):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
 
         title = QLabel("AI Speech Transcription")
 
@@ -96,7 +98,8 @@ class TranscriptionPanel(QDialog):
 
         notice = QLabel(
             "Offline English speech-to-text. "
-            "Record local dictation or select a 16-bit PCM WAV file "
+            "Record eight seconds of local dictation, allowing "
+            "two seconds before speaking, or select a 16-bit PCM WAV file "
             "of up to 30 seconds. "
             "Review the generated text manually."
         )
@@ -134,6 +137,15 @@ class TranscriptionPanel(QDialog):
         controls.addWidget(self.dictation_button)
         controls.addWidget(self.select_button)
         controls.addWidget(self.transcribe_button)
+        self.dictation_button.setToolTip(
+            "Record eight seconds and automatically transcribe."
+        )
+        self.select_button.setToolTip(
+            "Select an existing local WAV recording."
+        )
+        self.transcribe_button.setToolTip(
+            "Transcribe the selected recording using local AI."
+        )
 
         layout.addLayout(controls)
 
@@ -142,6 +154,9 @@ class TranscriptionPanel(QDialog):
         )
 
         self.transcription_text = QTextEdit()
+        self.transcription_text.setAccessibleName(
+            "Editable AI speech transcription"
+        )
 
         self.transcription_text.setPlaceholderText(
             "The generated transcription will appear here..."

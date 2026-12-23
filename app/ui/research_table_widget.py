@@ -1,4 +1,4 @@
-﻿"""Read-only history table for photograph caption evaluations."""
+"""Read-only history table for photograph caption evaluations."""
 
 from copy import deepcopy
 
@@ -75,6 +75,9 @@ class ResearchTableWidget(QWidget):
         layout.addWidget(self.status_label)
 
         self.table = QTableWidget()
+        self.table.setAccessibleName(
+            "Saved human caption evaluations"
+        )
 
         self.table.setColumnCount(
             len(self.HEADERS)
@@ -103,7 +106,7 @@ class ResearchTableWidget(QWidget):
         self.table.verticalHeader().setVisible(False)
 
         self.table.setMinimumHeight(200)
-        self.table.setMaximumHeight(320)
+        self.table.setMaximumHeight(420)
 
         self.table.setSizePolicy(
             QSizePolicy.Policy.Ignored,
@@ -146,10 +149,13 @@ class ResearchTableWidget(QWidget):
         layout.addWidget(detail_heading)
 
         self.detail_text = QPlainTextEdit()
+        self.detail_text.setAccessibleName(
+            "Selected evaluation details"
+        )
 
         self.detail_text.setReadOnly(True)
 
-        self.detail_text.setMinimumHeight(260)
+        self.detail_text.setMinimumHeight(200)
 
         self.detail_text.setPlaceholderText(
             "Select an evaluation record."

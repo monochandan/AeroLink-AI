@@ -79,6 +79,8 @@ class CaptionPanel(QDialog):
     def init_ui(self):
 
         root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(16, 16, 16, 16)
+        root_layout.setSpacing(10)
 
         self.scroll_area = QScrollArea(self)
 
@@ -99,6 +101,8 @@ class CaptionPanel(QDialog):
         self.scroll_content = QWidget()
 
         layout = QVBoxLayout(self.scroll_content)
+        layout.setContentsMargins(4, 4, 8, 4)
+        layout.setSpacing(10)
 
         self.scroll_area.setWidget(
             self.scroll_content
@@ -141,7 +145,13 @@ class CaptionPanel(QDialog):
         controls = QHBoxLayout()
 
         self.select_button = QPushButton("Select Photograph")
+        self.select_button.setToolTip(
+            "Select a local JPEG, PNG or WebP photograph."
+        )
         self.generate_button = QPushButton("Generate Caption")
+        self.generate_button.setToolTip(
+            "Generate an experimental local AI description."
+        )
         self.generate_button.setEnabled(False)
 
         controls.addWidget(self.select_button)
@@ -156,6 +166,12 @@ class CaptionPanel(QDialog):
         layout.addWidget(QLabel("AI-generated draft (editable)"))
 
         self.caption_text = QTextEdit()
+        self.caption_text.setAccessibleName(
+            "Editable AI photograph caption"
+        )
+        self.caption_text.setPlaceholderText(
+            "The generated caption will appear here."
+        )
         self.caption_text.setMaximumHeight(100)
         layout.addWidget(self.caption_text)
 
@@ -166,6 +182,9 @@ class CaptionPanel(QDialog):
         self.review_button.setEnabled(False)
 
         layout.addWidget(self.review_button)
+        self.review_button.setToolTip(
+            "Correct and evaluate the original AI caption."
+        )
 
         self.review_button.clicked.connect(
             self.open_review_dialog

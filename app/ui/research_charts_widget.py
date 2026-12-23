@@ -1,4 +1,4 @@
-﻿"""Native charts for human-reviewed photograph evaluations."""
+"""Native charts for human-reviewed photograph evaluations."""
 
 import math
 
@@ -42,7 +42,7 @@ class ResearchChartsWidget(QWidget):
         layout = QVBoxLayout(self)
 
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
         heading = QLabel("Research Visualizations")
 
@@ -71,6 +71,12 @@ class ResearchChartsWidget(QWidget):
         self.rating_view = self.create_chart_view()
 
         self.duration_view = self.create_chart_view()
+        self.rating_view.setAccessibleName(
+            "Human rating distribution chart"
+        )
+        self.duration_view.setAccessibleName(
+            "Recorded inference duration chart"
+        )
 
         layout.addWidget(self.rating_view)
         layout.addWidget(self.duration_view)
@@ -98,7 +104,7 @@ class ResearchChartsWidget(QWidget):
             QPainter.RenderHint.Antialiasing
         )
 
-        view.setMinimumHeight(280)
+        view.setMinimumHeight(260)
 
         view.setSizePolicy(
             QSizePolicy.Policy.Ignored,

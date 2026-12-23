@@ -58,6 +58,7 @@ class AeroLinkApp(QMainWindow):
 
         layout = QVBoxLayout(central_widget)
         layout.setContentsMargins(20, 15, 20, 15)
+        layout.setSpacing(10)
 
         title = QLabel("AeroLink AI")
 
@@ -91,6 +92,7 @@ class AeroLinkApp(QMainWindow):
         )
 
         media_layout = QHBoxLayout()
+        media_layout.setSpacing(12)
 
         media_layout.addWidget(self.video_player, 3)
         media_layout.addWidget(self.webcam_preview, 2)
@@ -149,17 +151,40 @@ class AeroLinkApp(QMainWindow):
             self.research_dashboard_button
         )
 
+        self.caption_button.setToolTip(
+            "Review an ordinary photograph using local AI."
+        )
+
+        self.transcription_button.setToolTip(
+            "Record dictation or transcribe a local WAV file."
+        )
+
+        self.research_dashboard_button.setToolTip(
+            "Inspect human-reviewed AI evaluation results."
+        )
+
         layout.addLayout(ai_tools_layout)
         ######################################################
 
-        log_title = QLabel("System Log")
-        layout.addWidget(log_title)
+        self.log_toggle = QPushButton("Hide System Log")
+        self.log_toggle.setCheckable(True)
+        self.log_toggle.setChecked(True)
+
+        self.log_toggle.setToolTip(
+            "Show or hide application event messages."
+        )
+
+        layout.addWidget(self.log_toggle)
 
         self.system_log = QTextEdit()
         self.system_log.setReadOnly(True)
         self.system_log.setMaximumHeight(90)
 
         layout.addWidget(self.system_log)
+
+        self.log_toggle.toggled.connect(
+            self.toggle_system_log
+        )
 
         self.video_player.status_changed.connect(
             self.add_log
@@ -193,11 +218,55 @@ class AeroLinkApp(QMainWindow):
                 border-color: #62d9b4;
             }
 
+            QPushButton:disabled {
+                background-color: #18232e;
+                color: #78889a;
+                border-color: #293747;
+            }
+
+            QPushButton:focus {
+                border: 2px solid #62d9b4;
+            }
+
+            QPushButton:checked {
+                background-color: #304454;
+            }
+
+            QComboBox:focus, QTextEdit:focus {
+                border-color: #62d9b4;
+            }
+
             QComboBox, QTextEdit {
                 background-color: #1c2b3a;
                 border: 1px solid #334155;
                 border-radius: 6px;
                 padding: 8px;
+            }
+
+            QScrollBar:vertical {
+                background: #101923;
+                width: 12px;
+                margin: 0px;
+            }
+
+            QScrollBar::handle:vertical {
+                background: #475569;
+                min-height: 28px;
+                border-radius: 5px;
+            }
+
+            QScrollBar::handle:vertical:hover {
+                background: #64748b;
+            }
+
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0px;
+            }
+
+            QScrollBar::add-page:vertical,
+            QScrollBar::sub-page:vertical {
+                background: transparent;
             }
 
             QProgressBar {
@@ -232,6 +301,16 @@ class AeroLinkApp(QMainWindow):
 
         self.add_log(
             "AI speech transcription closed."
+        )
+
+    def toggle_system_log(self, visible):
+        """Show or hide the system log without clearing it."""
+
+        self.system_log.setVisible(visible)
+
+        self.log_toggle.setText(
+            "Hide System Log" if visible
+            else "Show System Log"
         )
 
     def add_log(self, message):
