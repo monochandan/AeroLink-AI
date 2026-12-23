@@ -18,6 +18,14 @@ from PySide6.QtWidgets import (
 
 from app.core.caption_review_store import CaptionReviewStore
 from app.core.research_statistics import ResearchStatistics
+from app.core.research_exporter import ResearchExporter
+
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QInputDialog,
+    QMessageBox,
+)
+
 from app.ui.research_charts_widget import ResearchChartsWidget
 from app.ui.research_table_widget import ResearchTableWidget
 
@@ -260,6 +268,21 @@ class ResearchDashboard(QDialog):
             "Refresh"
         )
 
+        self.export_button = QPushButton(
+            "Export Results"
+        )
+
+        self.export_button.setEnabled(False)
+
+        self.export_button.setToolTip(
+            "Export saved human-reviewed evaluations "
+            "to a local JSON, CSV or TXT file."
+        )
+
+        self.export_button.clicked.connect(
+            self.export_results
+        )
+
         self.close_button = QPushButton(
             "Close"
         )
@@ -274,6 +297,10 @@ class ResearchDashboard(QDialog):
 
         footer.addWidget(
             self.refresh_button
+        )
+
+        footer.addWidget(
+            self.export_button
         )
 
         footer.addStretch(1)
@@ -483,6 +510,7 @@ class ResearchDashboard(QDialog):
         """Reload and validate saved evaluations."""
 
         self.refresh_button.setEnabled(False)
+        self.export_button.setEnabled(False)
 
         try:
 
@@ -538,6 +566,181 @@ class ResearchDashboard(QDialog):
         finally:
 
             self.refresh_button.setEnabled(True)
+            self.update_export_availability()
+
+    def update_export_availability(self):
+        """Enable export only for valid reviewed records."""
+
+        try:
+            ResearchExporter.validate_records(self.records)
+
+        except (ValueError, TypeError, KeyError, OverflowError):
+            self.export_button.setEnabled(False)
+
+        else:
+            self.export_button.setEnabled(True)
+
+    def export_results(self):
+        """Export explicitly selected local research data."""
+
+        from datetime import datetime
+
+        try:
+            ResearchExporter.validate_records(self.records)
+
+        except (ValueError, TypeError, KeyError, OverflowError):
+
+            self.export_button.setEnabled(False)
+
+            QMessageBox.warning(
+                self,
+                "Export Unavailable",
+                "No valid human-reviewed evaluations "
+                "are available for export.",
+            )
+
+            return
+
+        formats = {
+            "JSON - Complete evaluation records": (
+                ".json",
+                "JSON files (*.json)",
+                ResearchExporter.export_json,
+            ),
+            "CSV - Spreadsheet analysis": (
+                ".csv",
+                "CSV files (*.csv)",
+                ResearchExporter.export_csv,
+            ),
+            "TXT - Research summary": (
+                ".txt",
+                "Text files (*.txt)",
+                ResearchExporter.export_summary,
+            ),
+        }
+
+        self.export_button.setEnabled(False)
+        self.refresh_button.setEnabled(False)
+
+        try:
+
+            selected, accepted = QInputDialog.getItem(
+                self,
+                "Export Research Results",
+                "Select an export format:",
+                list(formats),
+                0,
+                False,
+            )
+
+            if not accepted:
+                return
+
+            extension, file_filter, export_method = (
+                formats[selected]
+            )
+
+            answer = QMessageBox.question(
+                self,
+                "Confirm Local Export",
+                f"Export {len(self.records)} saved "
+                "human-reviewed evaluation(s)?\n\n"
+                "Exported files may contain personal "
+                "information. Files are not automatically "
+                "anonymized.\n\n"
+                "Choose a trusted local destination. "
+                "Files outside the default export folder "
+                "may not be protected by Git ignore rules.",
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+
+            export_directory = (
+                self.review_directory / "exports"
+            )
+
+            export_directory.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            timestamp = datetime.now().strftime(
+                "%Y%m%d_%H%M%S_%f"
+            )
+
+            suggested_path = export_directory / (
+                f"aerolink_evaluations_{timestamp}"
+                f"{extension}"
+            )
+
+            filename, _ = QFileDialog.getSaveFileName(
+                self,
+                "Save Research Export",
+                str(suggested_path),
+                file_filter,
+                options=(
+                    QFileDialog.Option.DontConfirmOverwrite
+                ),
+            )
+
+            if not filename:
+                return
+
+            destination = Path(filename)
+
+            if not destination.suffix:
+                destination = destination.with_suffix(
+                    extension
+                )
+
+            saved_path = export_method(
+                self.records,
+                destination,
+            )
+
+            QMessageBox.information(
+                self,
+                "Export Completed",
+                "Research results exported successfully.\n\n"
+                f"Format: {extension.upper()[1:]}\n"
+                f"Evaluations: {len(self.records)}\n"
+                f"File: {saved_path.name}",
+            )
+
+        except FileExistsError:
+
+            QMessageBox.warning(
+                self,
+                "Export Destination Exists",
+                "The selected file already exists. "
+                "Choose a different filename. "
+                "Existing files are never overwritten.",
+            )
+
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            OverflowError,
+        ):
+
+            QMessageBox.warning(
+                self,
+                "Export Failed",
+                "The export could not be completed. "
+                "Check the selected filename, destination "
+                "permissions and filesystem compatibility.",
+            )
+
+        finally:
+
+            self.refresh_button.setEnabled(True)
+            self.update_export_availability()
 
     def display_statistics(self):
         """Render validated descriptive statistics."""
