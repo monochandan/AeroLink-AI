@@ -6,16 +6,9 @@ from datetime import datetime
 from time import perf_counter
 from statistics import mean, median
 
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
 
-import torch
-import transformers
-from PIL import Image
-from transformers import (
-    BlipProcessor,
-    BlipForConditionalGeneration,
-)
+
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 IMAGE_DIR = BASE_DIR / "assets" / "research_images"
@@ -41,6 +34,20 @@ def mib(value):
 
 
 def main():
+
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+
+    import torch
+    import transformers
+
+    from PIL import Image
+
+    from transformers import (
+        BlipProcessor,
+        BlipForConditionalGeneration,
+    )
+
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable.")
 

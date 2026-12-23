@@ -464,3 +464,158 @@ test organization, and reproducible documentation.
 
 AeroLink AI is not a production-ready,
 safety-certified, or autonomous operational system.
+
+
+---
+
+## V0.5 Final Development Baseline
+
+This section supersedes earlier test counts, diagnostic
+locations and regression instructions in this document.
+
+### Research Evaluation Export
+
+The Research Dashboard supports explicit user-initiated
+export of saved human-reviewed photograph evaluations.
+
+Supported formats:
+
+- JSON: evaluation records, metadata and descriptive statistics.
+- CSV: 15 columns, including a research limitations disclaimer.
+- TXT: descriptive research summary.
+
+Export safeguards:
+
+- Original and corrected captions are preserved.
+- Only validated human-reviewed evaluations are exported.
+- Original evaluation history is not modified.
+- Empty or invalid evaluation collections are rejected.
+- Raw photographs and audio recordings are excluded.
+- Structured photograph paths are reduced to filenames.
+- CSV formula-prefix protection is applied.
+- Unicode text is preserved.
+- Existing destination files are not overwritten.
+- Temporary files are cleaned up following publication attempts.
+- The user explicitly confirms export and selects a destination.
+
+Default export directory:
+
+`assets/research_results/exports/`
+
+Exports in this directory are excluded from Git.
+
+Free-text captions, comments and filenames may contain personal
+information. Exported records are not automatically anonymized.
+
+CSV protections reduce formula injection risks but cannot
+guarantee identical behavior in every spreadsheet application.
+
+Export publication requires filesystem support for hard links.
+
+### Automated Regression
+
+Run the complete automated regression suite from the project root:
+
+```powershell
+& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Validated automated test inventory:
+
+| Test module | Tests |
+|---|---:|
+| test_image_validator.py | 12 |
+| test_image_captioner_integration.py | 5 |
+| test_caption_review_store.py | 20 |
+| test_image_quality.py | 24 |
+| test_research_statistics.py | 30 |
+| test_ffmpeg_recorder.py | 12 |
+| test_research_exporter.py | 38 |
+| Total | 141 |
+
+Latest consolidated regression:
+
+- Tests passed: 141/141
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Standalone diagnostic imports: 0
+
+### Diagnostic Utilities
+
+Standalone diagnostic scripts are separated from automated
+regression tests.
+
+```text
+diagnostics/
+    benchmark_blip.py
+    test_blip.py
+    test_microphone.py
+    test_webcam.py
+    test_whisper.py
+    validate_research_images.py
+```
+
+All six diagnostic modules have passed safe-import validation.
+
+Importing these modules does not initialize external AI or
+hardware packages, modify environment variables, or execute
+their main functions.
+
+Run diagnostics explicitly when required.
+
+Example commands:
+
+```powershell
+& .\.venv\Scripts\python.exe diagnostics/test_webcam.py
+
+& .\.venv\Scripts\python.exe diagnostics/test_blip.py
+
+& .\.venv\Scripts\python.exe diagnostics/test_whisper.py
+
+& .\.venv\Scripts\python.exe diagnostics/benchmark_blip.py
+
+& .\.venv-research\Scripts\python.exe diagnostics/test_microphone.py
+
+& .\.venv-research\Scripts\python.exe diagnostics/validate_research_images.py
+```
+
+These utilities may require local research assets, cached model
+weights or connected hardware.
+
+The legacy sounddevice microphone diagnostic is retained for
+research purposes. The validated desktop dictation workflow
+uses FFmpeg DirectShow recording.
+
+Direct diagnostic execution has not yet been revalidated
+following relocation and import-time hardening.
+
+### Current Research Limitations
+
+AeroLink AI V0.5 is a civilian research prototype.
+
+- Photograph captions and speech transcriptions require human review.
+- Image quality thresholds are experimental.
+- Saved ratings are subjective descriptive research results.
+- Automated software tests do not establish AI model accuracy.
+- Microphone dictation currently uses fixed eight-second recordings.
+- Continuous real-time transcription is not implemented.
+- External drone or robot control is not implemented.
+- Operational emergency-response reliability is not established.
+
+### Development History
+
+STEP 048:
+Implemented validated JSON, CSV and TXT research evaluation
+exports with privacy and filesystem protections.
+
+Confirmed commit: `72ff652`.
+
+STEP 049:
+Separated standalone diagnostics from automated regression tests,
+added import-time protections and verified consolidated discovery
+of all 141 automated tests.
+
+Both Python environments passed dependency integrity validation.
+
+END OF V0.5 FINAL DEVELOPMENT BASELINE

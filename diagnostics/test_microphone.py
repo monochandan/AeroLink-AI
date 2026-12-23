@@ -2,8 +2,7 @@
 from pathlib import Path
 import wave
 
-import numpy as np
-import sounddevice as sd
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = BASE_DIR / "assets/research_audio"
@@ -15,6 +14,9 @@ DURATION = 5
 
 
 def main():
+    import numpy as np
+    import sounddevice as sd
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     device = sd.query_devices(DEVICE_ID)

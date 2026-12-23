@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from datetime import datetime
 
-import cv2
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
@@ -15,6 +15,8 @@ EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def main():
+    import cv2
+
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
     files = sorted(

@@ -4,24 +4,37 @@ import wave
 from pathlib import Path
 from time import perf_counter
 
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
 
-import numpy as np
-import torch
-from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq
+
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 AUDIO_PATH = BASE_DIR / "assets/research_audio/sample_01.wav"
 MODEL_ID = "openai/whisper-base"
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
 
-def synchronize():
-    if device == "cuda":
-        torch.cuda.synchronize()
+
+
 
 def main():
+
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+
+    import numpy as np
+    import torch
+
+    from transformers import (
+        AutoProcessor,
+        AutoModelForSpeechSeq2Seq,
+    )
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    def synchronize():
+        if device == "cuda":
+            torch.cuda.synchronize()
+
     print("Device:", device)
     print("Loading cached Whisper model...")
 
