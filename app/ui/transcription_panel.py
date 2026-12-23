@@ -37,6 +37,29 @@ class TranscriptionWorker(QThread):
             self.failed.emit(str(error))
 
 
+
+class DictationWorker(QThread):
+
+    completed = Signal(dict)
+    failed = Signal(str)
+
+    def run(self):
+        try:
+            from app.audio.ffmpeg_recorder import FFmpegRecorder
+
+            directory = (
+                Path(__file__).resolve().parents[2]
+                / "assets/research_audio/dictation"
+            )
+
+            recorder = FFmpegRecorder(directory)
+            result = recorder.record_sample(duration=8)
+            self.completed.emit(result)
+
+        except Exception as error:
+            self.failed.emit(str(error))
+
+
 class TranscriptionPanel(QDialog):
 
     def __init__(self, parent=None):
@@ -52,6 +75,8 @@ class TranscriptionPanel(QDialog):
         self.audio_path = None
         self.transcriber = None
         self.worker = None
+        self.dictation_worker = None
+        self.dictation_result = None
 
         self.init_ui()
 
@@ -71,7 +96,7 @@ class TranscriptionPanel(QDialog):
 
         notice = QLabel(
             "Offline English speech-to-text. "
-            "Select a prerecorded 16-bit PCM WAV file "
+            "Record local dictation or select a 16-bit PCM WAV file "
             "of up to 30 seconds. "
             "Review the generated text manually."
         )
@@ -98,6 +123,15 @@ class TranscriptionPanel(QDialog):
 
         self.transcribe_button.setEnabled(False)
 
+        self.dictation_button = QPushButton(
+            "Record Dictation (8s)"
+        )
+
+        self.dictation_button.clicked.connect(
+            self.record_dictation
+        )
+
+        controls.addWidget(self.dictation_button)
         controls.addWidget(self.select_button)
         controls.addWidget(self.transcribe_button)
 
@@ -134,6 +168,67 @@ class TranscriptionPanel(QDialog):
         self.close_button.clicked.connect(
             self.reject
         )
+
+
+    def record_dictation(self):
+
+        if self.dictation_worker and self.dictation_worker.isRunning():
+            return
+
+        if self.worker and self.worker.isRunning():
+            return
+
+        self.dictation_result = None
+        self.dictation_button.setEnabled(False)
+        self.select_button.setEnabled(False)
+        self.transcribe_button.setEnabled(False)
+        self.close_button.setEnabled(False)
+
+        self.status_label.setText(
+            "Status: Recording for eight seconds. Allow two seconds before speaking..."
+        )
+
+        self.dictation_worker = DictationWorker(self)
+
+        self.dictation_worker.completed.connect(
+            self.receive_dictation
+        )
+
+        self.dictation_worker.failed.connect(
+            self.show_error
+        )
+
+        self.dictation_worker.finished.connect(
+            self.finish_dictation
+        )
+
+        self.dictation_worker.start()
+
+    def receive_dictation(self, result):
+        self.dictation_result = result
+
+    def finish_dictation(self):
+
+        worker = self.dictation_worker
+        self.dictation_worker = None
+
+        if worker is not None:
+            worker.deleteLater()
+
+        self.restore_controls()
+
+        if self.dictation_result is None:
+            return
+
+        self.audio_path = self.dictation_result["audio_path"]
+
+        self.file_label.setText(
+            f"Recorded: {Path(self.audio_path).name}"
+        )
+
+        self.dictation_result = None
+        self.start_transcription()
+
 
     def select_audio(self):
 
@@ -187,6 +282,7 @@ class TranscriptionPanel(QDialog):
 
             return
 
+        self.dictation_button.setEnabled(False)
         self.select_button.setEnabled(False)
         self.transcribe_button.setEnabled(False)
         self.close_button.setEnabled(False)
@@ -238,11 +334,15 @@ class TranscriptionPanel(QDialog):
 
     def restore_controls(self):
 
+        self.dictation_button.setEnabled(True)
         self.select_button.setEnabled(True)
-        self.transcribe_button.setEnabled(True)
+        self.transcribe_button.setEnabled(bool(self.audio_path))
         self.close_button.setEnabled(True)
 
     def reject(self):
+
+        if self.dictation_worker and self.dictation_worker.isRunning():
+            return
 
         if self.worker and self.worker.isRunning():
             return
@@ -250,6 +350,10 @@ class TranscriptionPanel(QDialog):
         super().reject()
 
     def closeEvent(self, event):
+
+        if self.dictation_worker and self.dictation_worker.isRunning():
+            event.ignore()
+            return
 
         if self.worker and self.worker.isRunning():
             event.ignore()
